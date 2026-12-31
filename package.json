@@ -1,0 +1,21 @@
+{
+  "name": "espacio",
+  "version": "1.0.0",
+  "description": "Espacio · El Sistema Solar y la Vía Láctea en 3D del Museo de Mundos",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node compilar.mjs",
+    "test": "node pruebas/todas.mjs",
+    "datos": "node taller/efemerides.mjs"
+  },
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@fontsource-variable/fraunces": "6.0.2",
+    "esbuild": "0.28.2",
+    "lucide": "1.96.0",
+    "puppeteer-core": "24.43.1"
+  }
+}
