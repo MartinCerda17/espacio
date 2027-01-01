@@ -9,7 +9,8 @@ export function rotulos(E, caja, { extras, toca, evita = [] }) {
   caja.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) toca(b.dataset.ir) })
   // Un planeta frente al Sol puede medir tres pixeles: un aro fino dice dónde está.
   const aro = Object.assign(document.createElement('i'), { className: 'aro', hidden: true }); caja.append(aro)
-  function nuevo() { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'rotulo'; caja.append(b); return b }
+  // Los mundos ya están en su lista, así que el teclado y los lectores se saltan sus nombres. «Estás aquí» solo está en la escena.
+  function nuevo() { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'rotulo'; b.ariaHidden = 'true'; caja.append(b); return b }
   const ORDEN = { sol: 9, planeta: 8, luna: 4, nave: 5, enano: 3, cometa: 3, interestelar: 3, asteroide: 2 }
   function pone() {
     aro.hidden = true; if (!S.L || !S.capas.nombres) { for (const [, o] of vivos) o.b.hidden = true; return }
@@ -43,7 +44,7 @@ export function rotulos(E, caja, { extras, toca, evita = [] }) {
       if (choca(l.x, l.y)) { if (l.prio < 7) continue; const o = [[l.x - w - 14, l.y], [l.x - 4, l.y + 26], [l.x - w - 10, l.y + 26]].find(([x, y]) => x > 4 && y < H - 24 && !choca(x, y)); if (!o) continue; [l.x, l.y] = o }
       puestos.push({ x: l.x, y: l.y, w }); usa.add(l.k)
       let o = vivos.get(l.k); if (!o) { o = { b: libres.pop() ?? nuevo() }; vivos.set(l.k, o); o.b.classList.remove('ve') }
-      if (o.n !== l.n) { o.b.textContent = l.n; o.n = l.n } const c = 'rotulo ' + l.c + ' ve'; if (o.c !== c) { o.b.className = c + (bajo === o.b ? ' bajo' : ''); o.c = c } if (o.ir !== l.ir) { o.b.dataset.ir = l.ir; o.ir = l.ir }
+      if (o.n !== l.n) { o.b.textContent = l.n; o.n = l.n } const c = 'rotulo ' + l.c + ' ve'; if (o.c !== c) { o.b.className = c + (bajo === o.b ? ' bajo' : ''); o.c = c; const solo = l.c.includes('aqui'); o.b.tabIndex = solo ? 0 : -1; o.b.ariaHidden = solo ? null : 'true' } if (o.ir !== l.ir) { o.b.dataset.ir = l.ir; o.ir = l.ir }
       o.b.hidden = false; o.b.style.transform = `translate(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px)`
     }
     for (const [k, o] of vivos) if (!usa.has(k)) { o.b.hidden = true; o.c = ''; vivos.delete(k); libres.push(o.b) }

@@ -1,5 +1,6 @@
 // Espacio: la sala. Aquí se junta la escena con lo que se lee, se toca y se escribe en la dirección.
 import { Compass, FastForward, FlaskConical, Layers, Minus, Orbit, Pause, Play, Plus, Rewind, Rocket, Ruler, Search, Sparkles, Telescope, Volume2, VolumeX, X } from 'lucide'
+import { ICONO } from './comun/guia.js'
 import { regreso } from './comun/regreso.js'
 import { sonido } from './comun/sonido.js'
 import { PLANETAS, TODOS, donde, ejes, largo, resta } from './cuerpos.js'
@@ -8,6 +9,7 @@ import { sombraEn } from './efectos.js'
 import { RG, enGalaxia, escena } from './escena.js'
 import * as Fi from './fichas.js'
 import { CIUDADES, GALAXIA, LUGARES, VECINAS } from './lugares.js'
+import { recorrido } from './guia.js'
 import { luces } from './luces.js'
 import { ecliptica } from './orbitas.js'
 import { enSuelo, rotulos } from './rotulos.js'
@@ -36,12 +38,14 @@ function cabeza() {
   const v = pila[0]?.v
   $('marca').innerHTML = `<a class="marca" href="${portal}" aria-label="Volver al Museo de Mundos">${LOGO}<span><b>Espacio</b><small>Museo de Mundos</small></span></a>`
   repinta($('nav'), () => ($('nav').innerHTML = NAV.map(([k, ic, n]) => btn('abre:' + k, I(ic, 20) + `<span>${n}</span>`, v === k ? 'activo' : '', '', v === k)).join('')))
-  repinta($('ajustes'), () => ($('ajustes').innerHTML = icono('sonido', S1.on ? Volume2 : VolumeX, S1.on ? 'Quitar la música' : 'Poner música', S1.on)))
+  // El botón de la guía se escribe una sola vez: al cerrarla, el foco regresa a él.
+  if (!$('suena')) $('ajustes').innerHTML = `<button type="button" class="redondo ayuda" data-ir="guia" data-guia="boton" aria-label="Guía: cómo se usa la sala" title="Guía: cómo se usa la sala">${ICONO}<span>Guía</span></button><span id="suena"></span>`
+  repinta($('suena'), () => ($('suena').innerHTML = icono('sonido', S1.on ? Volume2 : VolumeX, S1.on ? 'Quitar la música' : 'Poner música', S1.on)))
 }
 function mando() {
   repinta($('mando'), () => ($('mando').innerHTML = `<div>${icono('zoom:mas', Plus, 'Acercar')}${icono('zoom:menos', Minus, 'Alejar')}</div><div>${icono('pop:escalas', Ruler, 'Distancias', pop === 'escalas')}${icono('pop:capas', Layers, 'Qué se dibuja', pop === 'capas')}</div>`))
   const p = $('pop'); if (!pop && p.contains(document.activeElement)) $('mando').querySelector('[data-ir^="pop:"]').focus({ preventScroll: true }); p.hidden = !pop; repinta(p, () => {
-  if (pop === 'escalas') p.innerHTML = `<h2>¿Qué tan lejos?</h2>${ESCALAS.map(([k, n]) => btn('escala:' + k, esc(n), '', '', k === escalaN)).join('')}`
+  if (pop === 'escalas') p.innerHTML = `<h2>¿Qué tan lejos?</h2>${ESCALAS.map(([k, n]) => btn('escala:' + k, esc(n), '', '', k === escalaN && !E.S.mirador && ['sol', 'galaxia'].includes(E.S.foco))).join('')}`
   if (pop === 'capas') p.innerHTML = `<h2>Qué se dibuja</h2>${Fi.CAPAS.map(([k, n]) => btn('capa:' + k, `<i class="llave"></i>${n}`, 'capa', '', !!E.S.capas[k])).join('')}${btn('capa:verdad', '<i class="llave"></i>Tamaños verdaderos', 'capa', '', !!E.S.verdad)}<p class="nota">El viento solar es un dibujo: así sopla el Sol, pero sus nubes no son las de hoy.</p>`
   })
 }
@@ -55,11 +59,11 @@ let dicho = '', anioP = 0
 function pintaFecha() {
   if (!E) return
   const { S } = E, j = S.j, d = new Date(ms(j)), y = d.getFullYear(), real = vivoAl && vel === 0 && S.anda
-  const z = zona(), ahi = V.id ? delSuceso(V.id)?.ahi : '', f = V.remoto ?? (z ? fechaZ(j, z) : fechaL(j)), v = V.saltando ? 'Viajando…' : V.id ? (V.fin ? 'Terminó' : V.pausa ? 'En pausa' : 'Viendo un suceso') : !S.anda ? 'En pausa' : real ? hora(j, z) + ' · en vivo' : (lado < 0 ? 'Hacia atrás · ' : '') + (abs(S.v) < abs(VELOS[vel][0]) * 0.99 ? (abs(S.v) < 0.9 ? '1 vuelta cada 24 segundos' : '1 día por segundo') : VELOS[vel][1])
+  const z = zona(), ahi = V.id ? delSuceso(V.id)?.ahi : '', f = V.remoto ?? (z ? fechaZ(j, z) : fechaL(j)), v = V.saltando ? 'Viajando…' : V.id ? (V.fin ? 'Terminó' : V.pausa ? 'En pausa' : V.clave ? 'Viendo un experimento' : 'Viendo un suceso') : !S.anda ? 'En pausa' : real ? hora(j, z) + ' · en vivo' : (lado < 0 ? 'Hacia atrás · ' : '') + (abs(S.v) < abs(VELOS[vel][0]) * 0.99 ? (abs(S.v) < 0.9 ? '1 vuelta cada 24 segundos' : '1 día por segundo') : VELOS[vel][1])
   const luz = V.clave === 'luz' && !V.saltando ? 'La luz lleva ' + tarda(max(0, (j - V.j0) * 173.1446)) + ' de viaje' : ''
-  const t = f + '|' + v + luz + (V.id && !V.remoto ? hora(j) : z ? hora(j, z) : ''); if (t === dicho) return; dicho = t; ceja()
+  const sinHora = V.remoto || (abs(S.v) > 0.5 && !V.id), t = f + '|' + v + luz + (sinHora ? '' : hora(j, z)); if (t === dicho) return; dicho = t; ceja()
   $('fechaT').textContent = innerWidth < 380 ? f.replace(/ de ([a-z]{3})[a-z]* de /, ' $1 ') : f; $('veloT').textContent = v
-  $('cuando').innerHTML = `<b>${esc(luz || f)}</b>${luz || V.remoto || (abs(S.v) > 0.5 && !V.id) || V.saltando ? '' : `<span>${esc(hora(j, z) + (ahi ? ' ' + ahi : ''))}</span>`}`
+  $('cuando').innerHTML = `<b>${esc(luz || f)}</b>${luz || sinHora || V.saltando ? '' : `<span>${esc(hora(j, z) + (ahi ? ' ' + ahi : ''))}</span>`}`
   const ini = new Date(y, 0, 1).getTime(), r = $('anio'); if (document.activeElement !== r || !r.dataset.mano) r.value = (d - ini) / 864e5
   if (y !== anioP) { anioP = y; $('puntos').innerHTML = SUCESOS.filter((s) => s.fecha.startsWith(y + '-')).map((s) => `<button type="button" tabindex="-1" data-ir="suceso:${s.id}" title="${esc(s.titulo)}" style="left:${((Date.parse(/T/.test(s.fecha) ? s.fecha : s.fecha + 'T12:00Z') - ini) / 864e5 / 365) * 100}%"></button>`).join('') }
   const b = document.querySelector('[data-ir="tiempo:pausa"]'), va = V.id ? !V.fin && !V.pausa : S.anda, an = va ? 'Detener el tiempo' : 'Dejar correr el tiempo'; if (b && b.title !== an) { b.innerHTML = I(va ? Pause : Play); b.title = an; b.setAttribute('aria-label', an) }
@@ -94,10 +98,11 @@ function pinta(quieta) {
 }
 // El centro de la vista se corre para que la ficha no tape el mundo.
 function encuadra() {
-  const f = $('ficha'), an = angosto(); document.body.classList.toggle('angosto', an); f.dataset.alto = ['medio', 'asoma', 'alto'][baja]
+  const f = $('ficha'), an = angosto(); document.body.classList.toggle('angosto', an); document.body.classList.toggle('acostado', !an && innerHeight <= 480); f.dataset.alto = ['medio', 'asoma', 'alto'][baja]
   // Durante el cruce con el mapa, la Tierra va justo al centro: ahí la pone la otra sala.
   if (document.body.classList.contains('cruza')) return E?.estorba(0, 0)
-  if (f.hidden) return E?.estorba(0, an ? 40 : 0)
+  // En el celular, la tarjeta del recorrido también ocupa lugar: lo que se mira se corre a lo que queda libre.
+  if (f.hidden) { const g = G.paso >= 0; return E?.estorba(g && document.body.matches('.acostado') ? -206 : 0, an ? (g && innerHeight < 640 ? 84 : 40) : 0) }
   if (an) E?.estorba(0, min(innerHeight * 0.26, ({ 0: innerHeight * 0.46, 1: 210, 2: innerHeight * 0.8 }[baja] ?? 0) / 2 - 20)); else E?.estorba(-min(f.offsetWidth, innerWidth * 0.4) / 2, 0)
 }
 // Lejos de hoy, el letrero lo dice.
@@ -128,13 +133,13 @@ function hasta(n) {
   if (x?.v === 'suceso' && x !== era && V.id !== x.id) { vivoAl = false; vel = 0; escalaN = 'interior'; V.ve(x.id) }
   else if (era?.v === 'suceso' && x?.v !== 'suceso') { if (x?.v === 'ficha') foco(x.id, { sin: true }); else { V.sal(); aHoy() } }
   // Los experimentos de la luz y de la tormenta también son un viaje: terminan al cerrarlos.
-  else if (['luz', 'tormenta'].includes(V.clave)) { V.sal(); aHoy() }
+  else if (['luz', 'tormenta'].includes(V.clave)) { V.sal(); aHoy(); sinAviso() }
   // Una nave que ya terminó prestó su fecha: al dejarla se vuelve a hoy.
   else if (prestada && era?.v === 'ficha' && !b) { if (fuera(TODOS[E.S.foco] ?? {})) { E.S.activas = new Set(); E.vuela('sol') } aHoy() }
   else if (era?.v === 'ficha' && b && era.id !== x.id && E.S.foco !== x.id) foco(x.id, { sin: true })
   if (era?.v === 'cielo' && x?.v !== 'cielo') saleCielo()
   if (x?.v === 'roca' && x !== era && E.S.foco !== blanco) { E.S.activas = new Set(); E.vuela(blanco) }
-  if (era?.v === 'roca') { $('aviso').classList.remove('ve'); clearTimeout(tiraT); const iba = V.id; V.sal(); elige = false; if (iba || !E.S.anda) aHoy() }
+  if (era?.v === 'roca') { sinAviso(); clearTimeout(tiraT); const iba = V.id; V.sal(); elige = false; if (iba || !E.S.anda) aHoy() }
   pinta(); if (x?.sube) $('ficha').scrollTop = x.sube
   // Con el teclado se sigue desde el botón que abrió lo que se cerró.
   if (dentro && !pila.length) (document.querySelector(`#nav [data-ir="abre:${era?.v}"], #riel [data-ir="foco:${era?.id}"]`) ?? $('nav').querySelector('button')).focus({ preventScroll: true })
@@ -146,7 +151,7 @@ function sigueVivo() { const { S } = E; vel = 0; lado = 1; vivoAl = abs(S.j - ah
 let prestada = false, tiraT = 0, turno = 0
 const fuera = (b) => ahora() < b.desde || ahora() > b.hasta
 function foco(id, o = {}) {
-  $('aviso').classList.remove('ve'); clearTimeout(tiraT); turno++; const iba = V.id; if (iba) V.sal(true); if (E.S.mirador) saleCielo()
+  sinAviso(); clearTimeout(tiraT); turno++; const iba = V.id; if (iba) V.sal(true); if (E.S.mirador) saleCielo()
   if (!TODOS[id]) { if (id === 'curiosity' || id === 'perseverance') { if (iba) { if (!o.sin) abre('ficha', id, true); prestada = false; vel = 0; lado = 1; return V.ir(ahora(), () => { vivoAl = E.S.anda = true; foco(id, { sin: true }); velocidad() }) } const l = LUGARES.find((x) => x[4] === 'ficha:' + id); mira(l[0], l[1], l[2], l[3]); if (!o.sin) abre('ficha', id, ['mundos', 'naves'].includes(pila[0]?.v)); return } return }
   const b = TODOS[id]
   if (b.desde > E.S.j || b.hasta < E.S.j) {
@@ -175,7 +180,7 @@ function mira(id, la, lo, nombre, listo) {
 }
 function vuelaA(id, la, lo, nombre) { const v = ejes(id, E.S.jg), G = PI / 180, p = [Math.cos(la * G) * Math.cos(lo * G), Math.cos(la * G) * Math.sin(lo * G), Math.sin(la * G)], w = [0, 1, 2].map((k) => v[0][k] * p[0] + v[1][k] * p[1] + v[2][k] * p[2]); E.vuela(id, { d: TODOS[id].radio * 2.6, al: asin(w[2]) * 0.96, az: atan2(w[1], w[0]) - E.base(id) }); if (nombre) E.S.pin = [id, la, lo, nombre] }
 function escala(k) {
-  turno++; escalaN = k; E.S.verBurbuja = k === 'burbuja'; if (V.id) { V.sal(true); aHoy() } if (E.S.mirador) saleCielo(); E.S.activas = new Set(); E.S.pin = null
+  sinAviso(); turno++; escalaN = k; E.S.verBurbuja = k === 'burbuja'; if (V.id) { V.sal(true); aHoy() } if (E.S.mirador) saleCielo(); E.S.activas = new Set(); E.S.pin = null
   const alto = innerWidth / innerHeight < 0.8 ? 1.5 : 1
   if (k === 'galaxia') E.vuela('galaxia'); else E.vuela('sol', { d: { interior: 3.1, planetas: 64 }[k] * alto || TEMAS[k].d * alto, al: TEMAS[k]?.al ?? (k === 'planetas' ? 0.62 : 0.45) })
   pop = ''; mando(); if (TEMAS[k]) abre('escala', k); else { pila.length = 0; pinta() }
@@ -203,7 +208,7 @@ function entraCielo() {
   ponHora()
 }
 function ponHora() { vivoAl = false; if (noche) { V.ir(aLas(21, zona(), ahora()), () => { vivoAl = false; vel = 0; velocidad(); E.S.anda = true; miraAlgo(); pinta(true) }, true) } else V.ir(ahora(), () => { vivoAl = true; E.S.anda = true; vel = 0; velocidad(); miraAlgo(); pinta(true) }, true) }
-function saleCielo() { const { S } = E; if (!S.mirador) return; S.figura = null; S.mirador = null; S.luz = 1; const id = antesC && antesC !== 'galaxia' ? antesC : 'tierra'; E.en('tierra', { d: TODOS.tierra.radio * 1.4 }); E.vuela(id === 'sol' ? 'sol' : id); antesC = null; noche = false; if (abs(E.S.j - ahora()) < 1.6) aHoy() }
+function saleCielo() { const { S } = E; if (!S.mirador) return; sinAviso(); S.figura = null; S.mirador = null; S.luz = 1; const id = antesC && antesC !== 'galaxia' ? antesC : 'tierra'; E.en('tierra', { d: TODOS.tierra.radio * 1.4 }); E.vuela(id === 'sol' ? 'sol' : id); antesC = null; noche = false; if (abs(E.S.j - ahora()) < 1.6) aHoy() }
 function altura(id, j) { const { la, lo } = enCielo(), G = PI / 180, M = ejes('tierra', j), p = [Math.cos(la * G) * Math.cos(lo * G), Math.cos(la * G) * Math.sin(lo * G), Math.sin(la * G)], arr = [0, 1, 2].map((k) => M[0][k] * p[0] + M[1][k] * p[1] + M[2][k] * p[2]), yo = donde('tierra', j).map((x, k) => x + arr[k] * TODOS.tierra.radio), d = uno(resta(donde(id, j), yo)), nor = uno(resta(M[2], arr.map((x) => x * punt(M[2], arr)))), est = [nor[1] * arr[2] - nor[2] * arr[1], nor[2] * arr[0] - nor[0] * arr[2], nor[0] * arr[1] - nor[1] * arr[0]]; return { h: asin(punt(d, arr)) / G, az: (atan2(punt(d, est), punt(d, nor)) / G + 360) % 360, d } }
 // Las constelaciones que están altas y con el cielo ya oscuro.
 function arribaDe() { const { la, lo } = enCielo(), j = E.S.j, G = PI / 180; if (altura('sol', j).h > -8) return []; const M = ejes('tierra', j), p = [Math.cos(la * G) * Math.cos(lo * G), Math.cos(la * G) * Math.sin(lo * G), Math.sin(la * G)], arr = [0, 1, 2].map((k) => M[0][k] * p[0] + M[1][k] * p[1] + M[2][k] * p[2]); return E.datos.figuras.map((f) => [f.n, punt(f.centro, arr)]).filter((x) => x[1] > 0.42).sort((x, y) => y[1] - x[1]).slice(0, 9).map((x) => x[0]) }
@@ -216,7 +221,7 @@ function seVe() {
 }
 // ---------- experimentos ----------
 function experimento(k) {
-  const { S } = E, an = angosto(); clearTimeout(tiraT)
+  const { S } = E, an = angosto(); clearTimeout(tiraT); sinAviso()
   if (k !== 'tamano') { escalaN = 'interior'; S.verBurbuja = false } if (an && (k === 'luz' || k === 'tormenta')) { baja = 1; encuadra() }
   if (k === 'luz') { if (V.id) V.sal(true); V.pone({ actos: [{ foco: 'sol', d: an ? 6 : 3.6, al: 0.85, de: 0, a: 0.35, dura: 14, p: 1 }, { foco: 'sol', d: an ? 150 : 100, al: 0.7, de: 0.35, a: 5.2, dura: 20, p: 1 }], efectos: [['onda', { t: 0 }]] }, 'luz') }
   if (k === 'tormenta') { if (V.id) V.sal(true); V.pone({ actos: [{ foco: 'sol', d: an ? 4.4 : 2.7, al: 0.8, de: -0.3, a: 41, dura: 15, p: 1, viento: 1.5 }, { foco: 'tierra', r: 4.2, az: 2.28, al: 0.62, de: 40, a: 56, dura: 13, p: 1, tenue: 0.05 }], nubes: [{ t: 0, hacia: 'tierra', v: 1100, k: 1.7 }], efectos: [['llamarada', { t: 0, fuerza: 1.4 }], ['aurora', { t: 41, fuerza: 1.1 }]] }, 'tormenta') }
@@ -237,14 +242,14 @@ function tira(la, lo) {
   clearTimeout(tiraT); const cuenta = () => { if (arriba()?.v !== 'roca' || V.clave !== 'roca') return; if (!calma && V.avance < 0.68) return void (tiraT = setTimeout(cuenta, 200)); salio = r; pinta(true); if (an) { baja = 0; encuadra() } $('ficha').querySelector('.res')?.scrollIntoView({ block: 'nearest', behavior: calma ? 'auto' : 'smooth' }) }; tiraT = setTimeout(cuenta, calma ? 0 : 1500)
 }
 // ---------- avisos ----------
-let av = 0
+let av = 0; const sinAviso = () => $('aviso').classList.remove('ve')
 function avisa(t, seg = 5) { const a = $('aviso'); a.textContent = t; a.classList.add('ve'); clearTimeout(av); av = setTimeout(() => a.classList.remove('ve'), seg * 1000) }
 
 // ---------- órdenes ----------
 function actua(cmd) {
   const i = cmd.indexOf(':'), op = i < 0 ? cmd : cmd.slice(0, i), a = i < 0 ? '' : cmd.slice(i + 1), { S } = E
   if (op !== 'pop' && op !== 'capa' && pop) { pop = ''; mando() }
-  if (op === 'abre') { if (pila[0]?.v === a && pila.length === 1) return hasta(0); if (arriba()?.v === 'cielo') saleCielo(); if (V.id) { V.sal(); aHoy() } else if (prestada) { E.vuela('sol'); aHoy() } abre(a); if (a === 'cielo') entraCielo() }
+  if (op === 'abre') { if (pila[0]?.v === a && pila.length === 1) return hasta(0); if (arriba()?.v === 'cielo') saleCielo(); if (V.id) { V.sal(); aHoy(); sinAviso() } else if (prestada) { E.vuela('sol'); aHoy() } abre(a); if (a === 'cielo') entraCielo() }
   else if (op === 'foco') foco(a)
   else if (op === 'lugar') { const [id, la, lo] = a.split(','), l = LUGARES.find((x) => x[0] === id && +la === x[1] && +lo === x[2]); if (l?.[4] && !(arriba()?.id === id)) return actua(l[4]); mira(id, +la, +lo, l?.[3]); if (arriba()?.id !== id) abre('ficha', id, true) }
   else if (op === 'ficha') foco(a)
@@ -271,11 +276,12 @@ function actua(cmd) {
   else if (op === 'blanco') { clearTimeout(tiraT); if (V.id) V.sal(true); blanco = a; salio = null; pinta(true); E.vuela(a) }
   else if (op === 'tira') tira()
   else if (op === 'empieza') saltaEntrada()
+  else if (op === 'guia') G.abre()
 }
 function suceso(id) {
   if (!SUCESOS.some((s) => s.id === id)) return
   if (E.S.mirador?.libre) saleCielo()
-  recuerda(); vivoAl = prestada = false; vel = 0; escalaN = 'interior'; E.S.verBurbuja = false
+  sinAviso(); recuerda(); vivoAl = prestada = false; vel = 0; escalaN = 'interior'; E.S.verBurbuja = false
   const lista = pila[0]?.v === 'sucesos' || pila[0]?.v === 'mundos' ? pila[0] : null, deFicha = arriba()?.v === 'ficha' ? arriba() : null
   pila.length = 0; if (deFicha) pila.push(deFicha); else if (lista) pila.push(lista)
   pila.push({ v: 'suceso', id }); V.ve(id); pinta(); S1.toca(2, 0.05)
@@ -283,12 +289,31 @@ function suceso(id) {
 let cintaT = ''
 function cinta(ya) { const b = document.querySelector('[data-ir="pausa"]'), a = $('avance'); if (a) a.value = V.avance; const k = `${V.fin}${V.pausa}`; if (b && (k !== cintaT || ya)) { cintaT = k; b.innerHTML = Fi.botonPausa(V.fin, V.pausa) } }
 
+// ---------- la guía ----------
+// El recorrido está en guia.js; aquí, lo que la sala hace para él.
+let toco = 0
+// La vista de llegada: nada abierto, la fecha de hoy y los planetas cercanos al frente.
+function deInicio() {
+  const { S } = E, c = cercaDelSol(); if (entrando) { saltaEntrada(); G.noInvita() } tipo = ''; if (pop) { pop = ''; mando() }
+  if (pila.length) hasta(0); else if (V.id) V.sal(); if (S.verdad) S.verdad = false; if (!vivoAl || vel || !S.anda) aHoy()
+  turno++; escalaN = 'interior'; S.verBurbuja = false; S.activas = new Set(); S.pin = null
+  const [id, d] = E.vuelo ? [E.vuelo.id, E.vuelo.w1] : [E.cam.id, E.cam.dM]; if (id !== 'sol' || abs(Math.log(d / c.d)) > 0.25) E.vuela('sol', { ...c, dur: 2 })
+  velocidad(); lugar(); marca()
+}
+const G = recorrido({
+  ruta: (id) => (id === 'museo' ? portal : sala(id)), pdf: portal.replace('index.html', ''), calla: () => S1.corta(), cambia: () => { encuadra(); marca() }, inicio: deInicio,
+  puede: () => !!E && !entrando && !yendo && !pila.length && !pop && !E.vuelo && !V.id && !V.saltando && vel === 0 && performance.now() - toco > 2500,
+  haz: (o) => actua(o), manos: () => E.manos, arriba: () => arriba() ?? {}, vel: () => vel, foco: () => E.S.foco, cielo: () => !!E.S.mirador?.libre,
+  // Sin los nombres no se puede tocar «Estás aquí».
+  nombres() { if (!E.S.capas.nombres) { E.S.capas.nombres = true; mando() } },
+})
+
 // ---------- la dirección ----------
 const direccion = () => { const x = arriba(); return !x ? '' : x.v === 'ficha' ? x.id : x.v === 'suceso' ? 'suceso/' + x.id : x.v === 'escala' ? x.id : x.v === 'cielo' ? 'cielo/' + ciudad : x.v }
 // Una dirección mal copiada no rompe nada: se lee tal cual y no lleva a ningún lado.
 const legible = (d) => { try { return decodeURIComponent(d) } catch { return d } }
 function ve(d) {
-  const [a, b] = legible(d).split('/')
+  const [a, b] = legible(d).split('/'); if (a === 'guia') return G.abre()
   if (E.S.mirador && a !== 'cielo') saleCielo()
   if (!a) return hasta(0)
   if (a === 'suceso') return suceso(b)
@@ -347,7 +372,7 @@ function eclipse() {
 const cercaDelSol = () => ({ d: innerWidth / innerHeight < 0.8 ? 4.6 : 3.1, az: -1.1, al: 0.45 })
 // Quien no quiere esperar también llega: el vuelo sale de una vez, o el que ya iba se apura.
 function saltaEntrada() {
-  if (!entrando) return; entrando = false; document.body.classList.remove('entra')
+  if (!entrando) return; entrando = false; document.body.classList.remove('entra'); G.invita(3000)
   const v = E.vuelo; if (!v && E.cam.id === 'galaxia') E.vuela('sol', { ...cercaDelSol(), dur: 3.2 }); else if (v) v.dur = min(v.dur, 2.4 / max(0.02, 1 - v.s))
 }
 function entra(d) {
@@ -355,8 +380,8 @@ function entra(d) {
   $('entrada')?.classList.add('sale'); setTimeout(() => $('entrada')?.remove(), 1200)
   const deMapa = /^(?:meridiano|tierra-lejos)(?:\/(-?[\d.]+),(-?[\d.]+))?$/.exec(d); if (deMapa) return sales(+(deMapa[1] ?? 20), +(deMapa[2] ?? -100))
   marca()
-  if (d) { E.en('sol', { d: 9, az: -1.1 }); return ve(d) }
-  if (!primera || calma) { E.en('sol', cercaDelSol()); return E.toca(3) }
+  if (d) { E.en('sol', d === 'guia' ? cercaDelSol() : { d: 9, az: -1.1 }); return ve(d) }
+  if (!primera || calma) { E.en('sol', cercaDelSol()); G.invita(2600); return E.toca(3) }
   // La primera vez se llega desde fuera de la galaxia.
   entrando = true; document.body.classList.add('entra'); E.en('galaxia'); E.S.luz = 1
   setTimeout(() => { if (entrando) E.vuela('sol', { ...cercaDelSol(), dur: 7.5, luego: saltaEntrada }) }, 2600)
@@ -417,14 +442,14 @@ function pideFoto(id) {
 function seFue() { const f = $('falla'); f.querySelector('h2').textContent = 'La imagen se detuvo un momento'; f.querySelector('p').textContent = 'Tu equipo necesitó la tarjeta gráfica para otra cosa. Casi siempre regresa sola en unos segundos.'; f.querySelector('a').outerHTML = '<button type="button" class="pide" id="reabre">Volver a abrir</button>'; $('reabre').onclick = () => location.reload(); f.hidden = false }
 function volvio() { let n = 0; try { const [t, k] = JSON.parse(sessionStorage.getItem('espacio:volvio') ?? '[0,0]'); n = Date.now() - t < 60000 ? k : 0; sessionStorage.setItem('espacio:volvio', JSON.stringify([Date.now(), n + 1])) } catch { n = 9 } if (n < 3) location.reload() }
 // Sin WebGL 2 se explica qué pasa, en lugar de dejar la pantalla de carga.
-function sin3d() { document.documentElement.classList.remove('cruce'); document.body.classList.add('sin3d'); $('entrada')?.remove(); $('falla').hidden = false }
+function sin3d() { document.documentElement.classList.remove('cruce'); document.body.classList.add('sin3d'); $('entrada')?.remove(); $('falla').hidden = false; for (const id of ['lienzo', 'cabeza', 'mando', 'muelle']) $(id).inert = true }
 async function empieza() {
   cabeza(); riel(); reloj()
   const q = new URLSearchParams(location.search), chico = dedo() || innerWidth < 760, nivel = /^[012]$/.test(q.get('nivel')) ? +q.get('nivel') : chico ? ((navigator.hardwareConcurrency || 4) > 5 ? 1 : 0) : 2
   const cielo = await cargaCielo()
   try {
     E = await escena(lienzo, { nivel, quieto: calma, datos: { j: hoy, ...cielo }, al: {
-      foco() { lugar(); encuadraRiel() }, mano() { if (entrando) saltaEntrada() },
+      foco() { lugar(); encuadraRiel() }, mano() { toco = performance.now(); if (entrando) saltaEntrada() },
       foto: pideFoto, mirada: eclipse, falla: seFue, vuelve: volvio, oculto(id) { if (typeof id !== 'string') return; const j = V.destino ?? E.S.j, a = altura(id, j).h; if (a < 1) avisa(altura(id, j + 0.02).h > a ? 'Todavía no sale. Mueve la hora y espéralo.' : 'Ya se metió detrás del horizonte.', 5) },
       toque(e) { toque(e) }, pasa(e) { if (e.pointerType !== 'mouse') return; const id = R.letrero(e.clientX, e.clientY, true) ?? R.cual(e.clientX, e.clientY); if (id !== sobreN) { sobreN = id; lienzo.style.cursor = id || elige ? 'pointer' : '' } },
       zoom(d) {
@@ -444,9 +469,11 @@ async function empieza() {
   V = viaje(E, { cambia() { dicho = ''; if (E) { lugar(); encuadraRiel(); const n = $('notaS'); if (n) n.textContent = V.nota ?? ''; if (V.fin && V.clave && DICE[V.clave]) avisa(DICE[V.clave], 12); if (V.fin && V.clave && V.clave !== 'roca') sigueVivo() } } })
   for (const id in TODOS) TODOS[id].corto = Fi.nombreDe(id)
   E.S.fijos = fijos; R = rotulos(E, $('rotulos'), { extras, toca: actua, evita: ['titulo', 'cuando', 'ceja', 'marca', 'nav', 'ajustes', 'mando', 'pop', 'ficha', 'riel', 'reloj'].map($) })
-  marca = regreso({ donde: direccion, capas: () => pila.length + (pop ? 1 : 0), cierra(n) { if (pop) { pop = ''; mando() } if (n < pila.length) hasta(n) }, ve, ocupada: () => false })
+  const anota = regreso({ donde: direccion, capas: () => pila.length + (pop ? 1 : 0) + G.capas, encima: () => G.capas, sube: () => G.abre(), cierra(n) { if (G.capas) { G.cierra(); if (n >= pila.length + (pop ? 1 : 0)) return } if (pop) { pop = ''; mando() } if (n < pila.length) hasta(n) }, ve, ocupada: () => false })
+  // Quien ya abrió algo no necesita que lo inviten.
+  marca = () => { if (pila.length || pop) G.noInvita(); anota() }
   mando(); encuadra(); velocidad(); E.anda(true); pintaFecha()
-  globalThis.espacio = { E, get V() { return V }, get R() { return R }, S1, actua, pila, ve, TODOS, donde, get listo() { return E.listo }, get entrando() { return entrando }, saltaEntrada, sombraEn }
+  globalThis.espacio = { E, G, get V() { return V }, get R() { return R }, S1, actua, pila, ve, TODOS, donde, get listo() { return E.listo }, get entrando() { return entrando }, saltaEntrada, sombraEn }
   const d = legible(location.hash.slice(1)), listo = () => { if (E.listo) entra(d); else setTimeout(listo, 60) }; listo()
   document.addEventListener('visibilitychange', () => E.anda(!document.hidden))
   // Si la página quedó ampliada, el pellizco sobre la escena sirve para regresarla a su tamaño.
@@ -479,12 +506,16 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target
   if (t.id === 'fecha' && t.value) { if (V.id) hasta(0); vivoAl = prestada = noche = false; vel = 0; V.ir(jd(new Date(t.value).getTime()), () => { E.S.anda = true; velocidad() }) }
-  else if (t.id === 'ciudad') { ciudad = t.value; guarda.pon('espacio:ciudad', ciudad); if (E.S.mirador) { Object.assign(E.S.mirador, enCielo()); ponHora() } pinta(true) }
+  else if (t.id === 'ciudad') {
+    // Una hora escogida a mano es la misma en la otra ciudad, y del mismo día.
+    const h = !noche && !vivoAl && !V.saltando ? horaDe() : null, f = fechaZ(E.S.j, zona()); ciudad = t.value; guarda.pon('espacio:ciudad', ciudad)
+    if (E.S.mirador) { Object.assign(E.S.mirador, enCielo()); if (h === null) ponHora(); else { const j = aLas(h, zona(), E.S.j); E.pon(j + ([0, 1, -1].find((k) => fechaZ(j + k, zona()) === f) ?? 0)) } } pinta(true)
+  }
   else if (t.id === 'anio' || t.id === 'horaC') delete t.dataset.mano
 })
 $('reloj').addEventListener('click', (e) => { const l = e.target.closest('.fecha'); if (!l) return; const f = $('fecha'), d = new Date(ms(E.S.j)); f.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); try { f.showPicker() } catch { f.focus() } })
 addEventListener('keydown', (e) => {
-  if (!E || e.metaKey || e.ctrlKey || e.altKey) return
+  if (!E || e.metaKey || e.ctrlKey || e.altKey) return; toco = performance.now()
   const en = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)
   if (e.key === 'Escape') { if (entrando) return saltaEntrada(); return cierraUna() }
   if (en) return

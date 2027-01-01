@@ -32,10 +32,20 @@ h2:focus { outline: none }
 #nav button { height: 42px; padding: 0 15px; border-radius: 22px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; color: var(--tenue); transition: color .2s, background .2s }
 #nav button:hover { color: var(--luz); background: #cfdcff14 }
 #nav button.activo { background: var(--sol); color: #21170a }
-#ajustes { justify-self: end; background: var(--vidrio); border: 1px solid var(--linea); border-radius: 28px; padding: 3px }
+#ajustes { justify-self: end; display: flex; background: var(--vidrio); border: 1px solid var(--linea); border-radius: 28px; padding: 3px }
 .redondo { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-content: center }
 .redondo:hover { background: #cfdcff1c }
 .redondo[aria-pressed='true'] { color: var(--sol) }
+.ayuda span { display: none }
+/* El texto del botón, solo donde el encabezado tiene lugar de sobra. */
+@media (min-width: 900px) and (min-height: 481px), (min-width: 520px) and (max-aspect-ratio: 9/11) { .ayuda { width: auto; padding: 0 14px 0 11px; border-radius: 22px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 14.5px } .ayuda span { display: inline } }
+
+/* La guía, con los colores de esta sala */
+.guiaH, .guiaT, .guiaA, .guiaI { --gF: #0b101d; --gT: var(--luz); --gS: #b6c1d9; --gA: var(--sol); --gB: #21170a; --gL: #cfdcff2e; --gL2: #cfdcff14; --gTi: var(--f); --gI: auto auto calc(var(--muelle) + 14px) var(--margen) }
+.angosto .guiaI { width: min(330px, calc(100vw - 88px)) }
+/* Donde pasan las cosas: la tarjeta de la guía busca lugar fuera de aquí. No se dibuja. */
+#centro { position: fixed; z-index: -1; pointer-events: none; inset: calc(var(--cabeza) + 8px) 27% var(--muelle) }
+.conFicha:not(.angosto) #centro { left: 21%; right: calc(var(--ficha) + var(--margen)) }
 
 /* Dónde estoy y qué día es */
 /* Una sombra suave detrás del título, para que se lea también sobre un planeta claro. */
@@ -53,7 +63,7 @@ h2:focus { outline: none }
 
 /* Nombres sobre la escena */
 #rotulos .aro { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #3a1c00; box-shadow: 0 0 0 1px #fff3cf66; pointer-events: none } #rotulos .aro[hidden] { display: none }
-#rotulos { position: fixed; inset: 0; overflow: hidden; pointer-events: none; contain: strict }
+#rotulos { position: fixed; inset: 0; overflow: hidden; overflow: clip; pointer-events: none; contain: strict }
 .rotulo { position: absolute; left: 0; top: 0; height: 26px; padding: 0 4px; pointer-events: none; white-space: nowrap; font-size: 13px; font-weight: 600; color: #dfe7f8; text-shadow: 0 0 6px #000, 0 1px 3px #000; opacity: 0; will-change: transform }
 .rotulo.ve { opacity: 1; animation: sale .4s var(--suave) }
 .rotulo.sol { color: var(--sol); font: 520 16px/26px var(--f) }
@@ -88,10 +98,10 @@ h2:focus { outline: none }
 #muelle { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; padding: 26px var(--margen) max(12px, env(safe-area-inset-bottom)); background: linear-gradient(#04060d00, #04060de0 42%); pointer-events: none; transition: right .5s var(--suave) }
 #muelle > * { pointer-events: auto }
 .conFicha:not(.angosto) #muelle { right: calc(var(--ficha) + var(--margen)) }
-#riel { display: flex; justify-content: center; gap: clamp(0px, .7vw, 12px); overflow-x: auto; scrollbar-width: none; margin-bottom: 4px }
+#riel { display: flex; justify-content: center; gap: clamp(0px, .7vw, 12px); overflow-x: auto; scrollbar-width: none; padding-block: 6px 4px; margin-top: -6px }
 #riel::-webkit-scrollbar { display: none }
 #riel button { flex: 0 0 auto; min-width: 58px; height: 58px; display: grid; justify-items: center; align-content: end; gap: 5px; font-size: 12.5px; font-weight: 550; color: var(--tenue); border-radius: 12px; padding: 0 4px 3px }
-#riel button:hover { color: #fff }
+#riel button:hover { color: #fff } #riel button:focus-visible { outline-offset: 1px }
 #riel button[aria-pressed='true'] { color: var(--sol) }
 .bola { --l: #fff; --c: #9cb4d8; --o: #2a3550; width: var(--t, 22px); height: var(--t, 22px); border-radius: 50%; flex: none; display: block; background: radial-gradient(circle at 34% 32%, var(--l), var(--c) 42%, var(--o) 88%); transition: scale .3s var(--suave) }
 #riel button:hover .bola { scale: 1.14 }
@@ -192,7 +202,7 @@ input[type=range]:not(#anio) { width: 100%; height: 40px; accent-color: var(--so
 .cinta .pide { flex: 1 }
 
 /* Avisos y entrada */
-#aviso { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--muelle) + 18px); translate: -50% 12px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 11px 20px; border-radius: 24px; background: #f6efdf; color: #1d1710; font-weight: 600; font-size: 15px; line-height: 1.35; text-align: center; opacity: 0; visibility: hidden; transition: opacity .3s, translate .4s var(--suave), visibility .3s; pointer-events: none }
+#aviso { position: fixed; z-index: 8; left: 50%; bottom: calc(var(--muelle) + 18px); translate: -50% 12px; width: max-content; max-width: min(560px, calc(100vw - 24px)); padding: 11px 20px; border-radius: 24px; background: #f6efdf; color: #1d1710; font-weight: 600; font-size: 15px; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0; visibility: hidden; transition: opacity .3s, translate .4s var(--suave), visibility .3s; pointer-events: none }
 #aviso.ve { opacity: 1; visibility: visible; translate: -50% 0 }
 #entrada { position: fixed; z-index: 20; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--noche); transition: opacity 1.1s ease }
 #entrada.sale { opacity: 0; pointer-events: none }
@@ -221,9 +231,10 @@ input[type=range]:not(#anio) { width: 100%; height: 40px; accent-color: var(--so
   #nav button.activo { background: none; color: var(--sol) }
   #ajustes { grid-column: 2; grid-row: 1 }
   #donde { max-width: calc(100vw - 90px); top: calc(var(--cabeza) + 6px) } #titulo { font-size: clamp(30px, 9vw, 44px); margin: 1px 0 4px } #ceja { font-size: 13.5px } #cuando { font-size: 14.5px } .igual #cuando { font-size: 15.5px }
-  #muelle { padding: 18px 0 calc(64px + env(safe-area-inset-bottom)) } #riel { justify-content: flex-start; padding: 0 10px } #riel button { min-width: 62px }
+  #muelle { padding: 18px 0 calc(64px + env(safe-area-inset-bottom)) } #riel { justify-content: flex-start; padding-inline: 10px } #riel button { min-width: 62px }
   #reloj { display: flex; justify-content: center; gap: 4px; padding: 0 8px } .fecha { min-width: 0; padding: 4px 6px } .fecha b { font-size: 14px } .fecha small { font-size: 12.5px } .hoy { padding: 0 12px }
-  #mando { top: auto; bottom: calc(var(--muelle) + 14px); translate: none } #pop { top: auto; bottom: calc(var(--muelle) + 14px); translate: none; max-height: 60dvh }
+  #mando { top: auto; bottom: calc(var(--muelle) + 14px); translate: none } #pop { top: auto; bottom: calc(var(--muelle) + 14px); translate: none; max-height: min(60dvh, calc(100dvh - var(--muelle) - 78px)) }
+  #centro { inset: calc(var(--cabeza) + 76px) 0 var(--muelle) } .conFicha #centro { inset: calc(var(--cabeza) + 20px) 0 calc(46dvh + 50px) } .conFicha:has(#ficha[data-alto=asoma]) #centro { bottom: 262px }
   .conFicha #muelle, .conFicha #mando { opacity: 0; pointer-events: none; visibility: hidden } .conFicha #muelle > * { pointer-events: none }
   #ficha { left: 0; right: 0; width: auto; top: auto; bottom: calc(59px + env(safe-area-inset-bottom)); height: 46dvh; border-radius: 22px 22px 0 0; border-width: 1px 0 0; transition: height .45s var(--suave); animation-name: subeF }
   #ficha[data-alto=asoma] { height: 210px } #ficha[data-alto=alto] { height: calc(100dvh - 152px) }
@@ -240,11 +251,15 @@ input[type=range]:not(#anio) { width: 100%; height: 40px; accent-color: var(--so
 }
 @keyframes subeF { from { translate: 0 60px; opacity: 0 } }
 @media (max-width: 380px) and (min-height: 481px) { #nav button { flex: 1 1 auto; padding: 0 1px } }
-@media (max-width: 350px) { #reloj .pasos .redondo { width: 40px } .fecha b { font-size: 13px } }
+@media (max-width: 350px) { #reloj .pasos .redondo { width: 40px } .fecha b { font-size: 13px } #donde { max-width: calc(100vw - 24px) } #ceja { font-size: 12.5px }
+  .conFicha:has(#ficha[data-alto=asoma]):has(.guiaT.ve) #aviso { bottom: 322px } }
 /* Celular acostado */
 @media (max-height: 480px) and (min-aspect-ratio: 9/11) {
   :root { --cabeza: 54px; --muelle: 62px } #cabeza { padding-top: 5px } #riel { display: none } #muelle { padding-top: 8px; padding-bottom: 6px } #titulo { font-size: 28px } #ficha { top: calc(var(--cabeza) + 5px); bottom: 6px } #mando { display: flex; top: auto; bottom: 62px; translate: none } #mando > div { display: flex } #pop { top: auto; right: var(--margen); bottom: 116px; translate: none; width: min(430px, 60vw); max-height: calc(100dvh - 176px); grid-template-columns: 1fr 1fr; padding: 8px } #pop h2 { grid-column: 1 / -1; font-size: 16px; padding: 0 10px 2px } #pop button { min-height: 40px; gap: 9px; padding: 0 8px; font-size: 14.5px } .conFicha:not(.angosto) #pop { right: calc(var(--ficha) + var(--margen) * 2); width: min(430px, calc(100vw - var(--ficha) - 64px)) } .conFicha #muelle { display: none } .tope { padding-top: 10px } .tope h2 { font-size: 20px }
+  #centro { inset: var(--cabeza) 52% 0 0 } .conFicha:not(.angosto) #centro { left: 0; right: calc(var(--ficha) + var(--margen) * 2) }
   #aviso { bottom: 116px; max-width: 460px } .conFicha:has(#aviso.ve) #mando { opacity: 0; pointer-events: none } .conFicha #aviso { bottom: 8px; left: calc((100vw - min(400px, 46vw)) / 2); max-width: calc(100vw - min(400px, 46vw) - 32px) }
+  /* La tarjeta del recorrido es más ancha que la ficha: el aviso se queda en lo que deja libre. */
+  .conFicha:has(.guiaT.ve) #aviso { left: calc((100vw - 412px) / 2); max-width: calc(100vw - 436px) }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 9/11) and (max-width: 760px) { #marca div, #marca span { display: none } #marca b, #marca small { display: none } #nav button { padding: 0 9px; font-size: 13.5px; height: 40px } :root { --ficha: 58vw } .conFicha :is(#mando, #donde) { display: none } body:has(#aviso.ve) #donde { opacity: 0; transition-duration: .2s } .conFicha #aviso { left: 21vw; max-width: 38vw; padding: 9px 12px; font-size: 13.5px; bottom: 12px } }
 @media (hover: none) { .rotulo { height: 30px } }

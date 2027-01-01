@@ -21,15 +21,15 @@ function reloj() {
   window.cancelAnimationFrame = (id) => { cola = cola.filter((x) => x[0] !== id) }
 }
 
-export async function abre(ruta = '', { w = 1280, h = 768, dpr = 1, movil = false, q = '?nivel=1', quieto = false, primera = false, antes = null, prisa = 1, sin3d = false } = {}) {
+export async function abre(ruta = '', { w = 1280, h = 768, dpr = 1, movil = false, q = '?nivel=1', quieto = false, primera = false, antes = null, prisa = 1, sin3d = false, guia = false } = {}) {
   const chrome = await puppeteer.launch({ headless: true, executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: ['--no-first-run', '--mute-audio', '--disable-background-networking', '--ignore-gpu-blocklist', '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required'] })
   // Pase lo que pase con la prueba, el navegador se cierra con ella: él y sus procesos auxiliares, que son su mismo grupo.
   const proceso = chrome.process()
   const mata = () => { try { process.kill(-proceso.pid, 'SIGKILL') } catch { proceso.kill('SIGKILL') } proceso.stdout?.destroy(); proceso.stderr?.destroy() }
   process.on('exit', mata)
   const p = await chrome.newPage(), errores = []
-  // Las pruebas entran sin la llegada desde la galaxia, salvo la que la revisa.
-  await p.evaluateOnNewDocument((si) => { try { sessionStorage.setItem('museo:saludos', 'no'); if (!si) sessionStorage.setItem('espacio:entro', '1') } catch { /* sin memoria */ } }, primera)
+  // Las pruebas entran sin la llegada desde la galaxia y sin la invitación al recorrido, salvo las que las revisan.
+  await p.evaluateOnNewDocument((si, guia) => { try { sessionStorage.setItem('museo:saludos', 'no'); if (!si) sessionStorage.setItem('espacio:entro', '1'); if (!guia) localStorage.setItem('museo:guia', '{"no":1}') } catch { /* sin memoria */ } }, primera, guia)
   await p.evaluateOnNewDocument(reloj)
   if (sin3d) await p.evaluateOnNewDocument(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : f.call(this, k, ...a) } })
   await p.setViewport({ width: w, height: h, deviceScaleFactor: dpr, isMobile: movil, hasTouch: movil })

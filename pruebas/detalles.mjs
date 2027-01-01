@@ -1,6 +1,6 @@
 // Errores que alguien encontró a ojo. Cada uno dejó aquí la prueba que lo atrapa si regresa.
 //   node pruebas/detalles.mjs              todos
-//   node pruebas/detalles.mjs entrada      solo esa parte: entrada, vuelos, reloj, naves, fecha, teclado, volver, cielo, roca, celular, red, tamano o tarjeta
+//   node pruebas/detalles.mjs entrada      solo esa parte: entrada, vuelos, reloj, naves, fecha, teclado, volver, cielo, roca, celular, red, tamano, tarjeta, repaso o chico
 import { abre, assert, dice, espera } from './base.mjs'
 process.setMaxListeners(40)
 const pide = process.argv.slice(2), quejas = [], exige = (ok, que) => { if (!ok) quejas.push(que) }, hechas = []
@@ -131,6 +131,28 @@ await Promise.all([
     await espera(400); await s.di(() => { globalThis.suelta = document.getElementById('lienzo').getContext('webgl2').getExtension('WEBGL_lose_context'); suelta.loseContext(); globalThis.marca1 = 1 }); await espera(400)
     const r = await s.di(() => { const f = document.getElementById('falla'); return { ve: !f.hidden, t: f.innerText, boton: !!f.querySelector('button') } }); exige(r.ve && r.boton && /detuvo/.test(r.t) && !/WebGL/.test(r.t), `si se detiene la imagen se lee «${r.t.slice(0, 60)}»`)
     await s.di(() => suelta.restoreContext()); await s.p.waitForFunction(() => !globalThis.marca1 && globalThis.espacio?.listo && espacio.E.S.foco === 'marte', { timeout: 12000 }).catch(() => exige(false, 'al volver la tarjeta gráfica la sala no se abre donde estaba'))
+  }),
+  // Lo que se encontró al hacer la guía: la hora, los avisos, las distancias, el buscador y tres textos.
+  parte('repaso', { quieto: true }, async (s) => {
+    const lee = (q) => s.di((q) => document.querySelector(q)?.textContent ?? '', q), aviso = () => s.di(() => document.getElementById('aviso').classList.contains('ve')), marca = () => s.di(() => [...document.querySelectorAll('#pop [aria-pressed=true]')].map((b) => b.dataset.ir).join())
+    // Con el tiempo a una hora por segundo, la hora escrita y la perilla del año avanzan.
+    await s.haz('tiempo:adelante', 500); const mira = () => s.di(() => [document.getElementById('cuando').textContent, +document.getElementById('anio').value]), a = await mira(); await espera(1500); const b = await mira(); exige(a[0] !== b[0] && b[1] !== a[1], `a una hora por segundo la pantalla sigue diciendo «${b[0]}»`); await s.haz('tiempo:hoy', 300)
+    // Un aviso se va con lo que lo puso.
+    await s.haz('abre:experimentos', 60); await s.haz('exp:luz', 300); exige(/experimento/.test(await lee('#veloT')), `con el rayo de luz el reloj dice «${await lee('#veloT')}»`)
+    for (const [luego, n] of [['cierra', 'al cerrar'], ['exp:tormenta', 'al lanzar la tormenta']]) { if (!(await pila(s))) { await s.haz('abre:experimentos', 60); await s.haz('exp:luz', 200) } await s.di(() => espacio.V.brinca(1, 0.995)); await s.hasta(() => espacio.V.fin); await espera(80); exige(await aviso(), 'el rayo de luz ya no dice cuánto tardó'); await s.haz(luego, 200); exige(!(await aviso()), `${n} se queda el aviso del rayo de luz`) }
+    await s.haz('cierra', 100); await s.haz('abre:cielo', 300); await s.haz('apunta:luna', 200); await s.haz('cierra', 200); exige(!(await aviso()), 'al cerrar el cielo se queda su aviso')
+    // La hora escogida se respeta en otra ciudad.
+    await s.haz('abre:cielo', 400); const pon = (id, v, ...e) => s.di((id, v, e) => { const x = document.getElementById(id); x.value = v; for (const n of e) x.dispatchEvent(new Event(n, { bubbles: true })) }, id, v, e); await pon('horaC', 22.5, 'input', 'change'); await espera(200); const dia = async () => (await lee('#cuando')).split(/(?<=\d{4})/)[0], era = await dia(); await pon('ciudad', 'madrid', 'change'); await espera(500); exige(/^10:3\d p/.test(await lee('#horaT')), `a las 10:30 de la noche, al cambiar de ciudad queda en «${await lee('#horaT')}»`); exige((await dia()) === era, `al cambiar de ciudad, el ${era} se vuelve ${await dia()}`); await pon('ciudad', 'cdmx', 'change'); await s.haz('cierra', 200)
+    // «Distancias» solo señala dónde estás.
+    await s.haz('foco:saturno', 100); await s.haz('pop:escalas', 60); exige(!(await marca()), `en Saturno, «Distancias» señala ${await marca()}`); await s.haz('cierra', 60); await s.haz('escala:interior', 100); await s.haz('pop:escalas', 60); exige((await marca()) === 'escala:interior', `en el Sistema Solar, «Distancias» señala «${await marca()}»`); await s.haz('pop:escalas', 60)
+    await s.haz('abre:mundos', 60); await pon('busca', 'galaxia', 'input'); exige(/Vía Láctea/.test(await lee('#resultados')), 'buscar «galaxia» no encuentra la Vía Láctea')
+    await s.haz('foco:fobos', 100); exige(!/\d,\d{3},\d{3}/.test(await lee('.compara')), `Fobos se compara con una exactitud que no existe: «${await lee('.compara p')}»`); await s.haz('foco:mimas', 100); exige(/unos 33,000/.test(await lee('.compara')), `Mimas da por exacta una cifra redonda: «${await lee('.compara p')}»`); await s.haz('foco:marte', 100); exige(/AireMuy delgado/.test(await lee('.tabla')), 'el aire de Marte no concuerda'); await s.haz('foco:jupiter', 100); exige(!/Ganímedes/.test(await lee('#ficha')), 'Ganimedes se escribe de dos maneras'); await s.haz('cierra', 60)
+    // El aro del teclado cabe completo en la fila de mundos.
+    await s.di(() => document.querySelector('[data-ir="tiempo:atras"]').focus()); await s.p.keyboard.down('Shift'); await s.p.keyboard.press('Tab'); await s.p.keyboard.up('Shift'); const r = await s.di(() => { const e = document.activeElement, z = document.getElementById('riel').getBoundingClientRect(), g = getComputedStyle(e), b = e.getBoundingClientRect(), m = parseFloat(g.outlineWidth) + parseFloat(g.outlineOffset); return [e.closest('#riel') ? 'riel' : e.id, b.top - m - z.top, z.bottom - b.bottom - m] }); exige(r[0] === 'riel' && r[1] > -0.5 && r[2] > -0.5, `el aro del teclado se corta en la fila de mundos (${r})`)
+  }),
+  // En el celular más chico, el título cabe en dos renglones y deja ver los planetas.
+  parte('chico', { w: 320, h: 568, movil: true, quieto: true }, async (s) => {
+    const r = await s.di(() => ['ceja', 'titulo'].map((id) => { const e = document.getElementById(id), g = document.createRange(); g.selectNodeContents(e); return new Set([...g.getClientRects()].map((x) => Math.round(x.top))).size })); exige(r[0] + r[1] <= 2, `en 320 px el título ocupa ${r[0]} y ${r[1]} renglones`)
   }),
 ])
 dice(quejas, `${hechas.length} partes: ${hechas.join(', ')}`)

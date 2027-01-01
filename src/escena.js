@@ -442,12 +442,13 @@ export async function escena(lienzo, { nivel = 2, quieto = false, datos, al }) {
   new ResizeObserver(() => mide()).observe(lienzo); mide()
 
   // ---------- manos ----------
-  const dedos = new Map(); let pinza = 0, movio = 0
+  // «manos» suma lo que gira y se acerca quien está mirando. La guía lo usa, porque la escena también se mueve sola.
+  const dedos = new Map(), manos = { giro: 0, cerca: 0 }; let pinza = 0, movio = 0
   lienzo.addEventListener('pointerdown', (e) => { lienzo.setPointerCapture(e.pointerId); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp }); if (dedos.size === 1) movio = 0; pinza = 0; cam.va = cam.vl = 0; al.mano?.() })
   lienzo.addEventListener('pointermove', (e) => {
     const p = dedos.get(e.pointerId); if (!p) { al.pasa?.(e); return }
     const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = max(4, e.timeStamp - p.t) / 1000; p.x = e.clientX; p.y = e.clientY; p.t = e.timeStamp; movio = max(movio, hypot(e.clientX - p.x0, e.clientY - p.y0))
-    if (dedos.size === 1 && movio > 4 && S.mirador) { const m = S.mirador, k = pxAng * dpr; if (!m.fijo) { m.a = null; m.az -= (dx * k) / max(0.3, cos(m.h)); m.h = max(bajoM(m), min(1.5, m.h + dy * k)) } }
+    if (dedos.size === 1 && movio > 4 && S.mirador) { const m = S.mirador, k = pxAng * dpr; manos.giro += (abs(dx) + abs(dy)) * 0.0052; if (!m.fijo) { m.a = null; m.az -= (dx * k) / max(0.3, cos(m.h)); m.h = max(bajoM(m), min(1.5, m.h + dy * k)) } }
     else if (dedos.size === 1 && movio > 4) { const k = 0.0052; gira(-dx * k, dy * k); if (!vuelo) cam.va += ((-dx * k) / dt * 0.55 - cam.va) * 0.35; if (!vuelo) cam.vl += ((dy * k) / dt * 0.55 - cam.vl) * 0.35 }
     if (dedos.size === 2) { const [a, b] = [...dedos.values()], l = hypot(a.x - b.x, a.y - b.y); if (pinza) acerca(pinza / l); pinza = l; movio = 99 }
     toca()
@@ -455,20 +456,21 @@ export async function escena(lienzo, { nivel = 2, quieto = false, datos, al }) {
   const suelta = (e) => { const p = dedos.get(e.pointerId); if (!p) return; dedos.delete(e.pointerId); pinza = 0; if (e.timeStamp - p.t > 90 || quieto) cam.va = cam.vl = 0; if (movio <= 6 && e.type === 'pointerup') al.toque?.(e); toca(3) }
   lienzo.addEventListener('pointerup', suelta); lienzo.addEventListener('pointercancel', suelta)
   lienzo.addEventListener('wheel', (e) => { e.preventDefault(); acerca(exp(max(-60, min(60, e.deltaY * (e.deltaMode ? 24 : 1))) * (e.ctrlKey ? 0.012 : 0.0032))); al.mano?.(); toca() }, { passive: false })
-  function gira(a, l) { if (S.mirador) { const m = S.mirador; if (!m.fijo) { m.a = null; m.az += a * 0.6; m.h = max(bajoM(m), min(1.5, m.h + l * 0.6)) } return toca() } if (vuelo) { if (!vuelo.fijo) { vuelo.az += a; vuelo.al = max(-1.52, min(1.52, vuelo.al + l)) } return toca() } cam.azM += a; cam.alM = max(-1.52, min(1.52, cam.alM + l)); toca() }
+  function gira(a, l) { manos.giro += abs(a) + abs(l); if (S.mirador) { const m = S.mirador; if (!m.fijo) { m.a = null; m.az += a * 0.6; m.h = max(bajoM(m), min(1.5, m.h + l * 0.6)) } return toca() } if (vuelo) { if (!vuelo.fijo) { vuelo.az += a; vuelo.al = max(-1.52, min(1.52, vuelo.al + l)) } return toca() } cam.azM += a; cam.alM = max(-1.52, min(1.52, cam.alM + l)); toca() }
   // La Tierra como la enseña Meridiano: centrada en un lugar, con el norte arriba y del mismo tamaño.
   function comoMapa(la, lo) {
     const M = giro('tierra'), v = punto(la, lo), n = [0, 1, 2].map((k) => M[0][k] * v[0] + M[1][k] * v[1] + M[2][k] * v[2]), F0 = por(n, -1), R0 = uno(cruz(F0, [0, 0, 1])), U0 = cruz(R0, F0), as = W / H, f = 1 / tan((cam.fov * RAD) / 2), t = as < 0.8 ? (0.6 * as) / (f * 0.86) : as < 1 ? Math.min(0.34, 0.6 * as) / f : 0.34 / f
     return { az: atan2(n[1], n[0]) - base('tierra'), al: asin(n[2]), d: TODOS.tierra.radio / sin(Math.atan(t)), rol: atan2(punt(M[2], R0), punt(M[2], U0)) }
   }
   function acerca(k) {
+    if (k < 1) manos.cerca -= log(k)
     // A medio vuelo no se frena: se llega más cerca o más lejos.
     if (vuelo && !S.mirador) { if (!vuelo.fijo) vuelo.k = max(minimo(vuelo.id) / vuelo.w1, 0.3, min(3, vuelo.k * k)); return toca() }
     if (!S.mirador && k < 1 && cam.dM <= minimo(cam.id) * 1.004) al.tope?.(cam.id, k)
     if (S.mirador) { const m = S.mirador; m.fovM = max(0.015, min(100, (m.fovM ?? m.fov) * k)); return toca() } cam.dM = max(minimo(cam.id), min(LEJOS, cam.dM * k)); al.zoom?.(cam.dM); toca() }
   // Dónde se tocó sobre un mundo: latitud y longitud, o nada. Sin «x», lo que queda al centro de la vista.
   function sobre(id, x, y) { const b = TODOS[id], c = lienzo.getBoundingClientRect(), nx = x === undefined ? 0 : ((x - c.left - estorbo[0]) / c.width) * 2 - 1, ny = x === undefined ? 0 : 1 - ((y - c.top + estorbo[1]) / c.height) * 2, d = uno([0, 1, 2].map((k) => cam.R[k] * (nx / lente[0]) + cam.U[k] * (ny / lente[1]) + cam.F[k])), r = resta(donde(id, S.j), cam.p), tm = punt(r, d), h = b.radio ** 2 - (punt(r, r) - tm * tm); if (h < 0) return null; const p = uno(resta(por(d, tm - sqrt(h)), r)), M = giro(id); return { la: asin(punt(p, M[2])) / RAD, lo: atan2(punt(p, M[1]), punt(p, M[0])) / RAD } }
-  const V = { g, P, S, datos, comoMapa, lista: (id) => mapas[id]?.n >= q.mapa && (id !== 'tierra' || (!!fotos.tierra && !!nubesT && typeof nocheT === 'object' && !!nocheT)), cam, q, vuela, anda, mide, toca, gira, acerca, proyecta, foto, conFoto: (id) => fotos[id], rehace, sobre, comoda, minimo, camara, dibuja, donde, ejes, actividad, get vuelo() { return vuelo }, get cuadros() { return cuadros }, get dpr() { return dpr }, get tam() { return [W, H] }, get pxAng() { return pxAng }, rit, base, giro, calma: quieto, estorba(x, y, ya) { quiereE[0] = x; quiereE[1] = y; if (ya) { estorbo[0] = x; estorbo[1] = y } toca(1) }, get listo() { return cuadros > 2 && ['final', 'baja', 'sube', 'sol', 'mundo', 'fondo', 'cielo', 'estrella', 'orbita', 'punto', 'plano', 'disco', 'galaxia'].every((k) => g.listo(P[k])) },
+  const V = { g, P, S, datos, manos, comoMapa, lista: (id) => mapas[id]?.n >= q.mapa && (id !== 'tierra' || (!!fotos.tierra && !!nubesT && typeof nocheT === 'object' && !!nocheT)), cam, q, vuela, anda, mide, toca, gira, acerca, proyecta, foto, conFoto: (id) => fotos[id], rehace, sobre, comoda, minimo, camara, dibuja, donde, ejes, actividad, get vuelo() { return vuelo }, get cuadros() { return cuadros }, get dpr() { return dpr }, get tam() { return [W, H] }, get pxAng() { return pxAng }, rit, base, giro, calma: quieto, estorba(x, y, ya) { quiereE[0] = x; quiereE[1] = y; if (ya) { estorbo[0] = x; estorbo[1] = y } toca(1) }, get listo() { return cuadros > 2 && ['final', 'baja', 'sube', 'sol', 'mundo', 'fondo', 'cielo', 'estrella', 'orbita', 'punto', 'plano', 'disco', 'galaxia'].every((k) => g.listo(P[k])) },
     pon(j) { S.j = j; toca() }, ya() { if (vuelo) vuelo.s = 1 }, en(id, o = {}) { const ll = id === 'galaxia' ? { az: VISTA_G[0], al: VISTA_G[1] } : llegada(id); Object.assign(cam, { id, d: o.d ?? comoda(id), az: o.az ?? ll.az, al: o.al ?? ll.al }); cam.dM = cam.d; cam.azM = cam.az; cam.alM = cam.al; S.foco = id; vuelo = null; al.foco?.(id); toca() } }
   return V
 }

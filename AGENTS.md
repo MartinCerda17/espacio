@@ -7,6 +7,7 @@ El Sistema Solar como está en este momento, y la Vía Láctea alrededor. Se pue
 - Trabaja en esta carpeta. No hagas copias, versiones paralelas ni respaldos.
 - No hagas commit, no publiques y no gastes créditos sin permiso de quien mantiene el museo, cada vez.
 - Edita `src`, nunca `docs/index.html`. Después: `npm run build`, `npm test` y mirar capturas en computadora y celular.
+- Si cambió algo que se ve, se cuenta o se maneja, pon al día la Guía y el Cuaderno: `npm run guias`, en `../MuseoDeMundos`. Ahí mismo, `GUIAS.md` dice qué corregir a mano.
 - Ocupa poco y gasta poco: genera con código antes que agregar archivos, carga lo pesado cuando se pida y no dibujes si nada cambia.
 - Cada dato lleva una fuente que se pueda abrir. Lo imaginado se aclara en pantalla.
 - Textos en español de México, de tú y con frases cortas.
@@ -27,14 +28,16 @@ El Sistema Solar como está en este momento, y la Vía Láctea alrededor. Se pue
 - `src/vivo/ritmo.js` y `src/comun` (música, voz y botón «atrás») son copias de Botánica. Se cambian allá y se reparten con `npm run motor`.
 - De Meridiano se llega con `#meridiano/latitud,longitud`: la Tierra aparece del mismo tamaño y en el mismo lugar que el globo del mapa. Si cambias la cámara de una sala, revisa la otra.
 - Al mirar el cielo o el Sol desde el suelo manda `E.S.mirador`; no hay ficha de un mundo ni zoom libre mientras está puesto.
+- **La guía** es un recorrido que se hace tocando la sala. Sus pasos están en `src/guia.js`; la tarjeta, la hoja y el pasaporte son de `src/comun/guia.js`, que es copia. `antes` deja la sala lista para cada paso, casi siempre como al llegar (`deInicio`, en `src/main.js`), así que funciona en orden, de regreso o suelto. Girar y acercar se cuentan en `E.manos`, que solo cambia cuando alguien mueve la cámara. `#centro` marca la parte de la pantalla que la tarjeta procura no tapar, y con el recorrido abierto en un celular la vista se corre a lo que queda libre (`encuadra`). Lo que se señala se busca con `en(…)`, que da lo primero que de verdad se ve: si alguien abrió otra cosa, señala la X que la cierra. `#guia` abre la hoja.
 - Topes: 1.6 MB la primera visita, 100 MB el sitio, 9 ms por cuadro en computadora y 14 ms en celular. Sin nadie tocando, 30 cuadros por segundo o menos; en pausa y con movimiento reducido, ninguno.
-- En la consola, `espacio` da acceso a la escena (`E`), el viaje (`V`), los nombres (`R`), el sonido (`S1`) y las órdenes (`actua`). `espacio.actua('suceso:apophis-2029')` hace lo mismo que tocar ese botón, y `espacio.V.brinca(acto, fracción)` salta dentro de un suceso.
+- En la consola, `espacio` da acceso a la escena (`E`), el viaje (`V`), los nombres (`R`), el sonido (`S1`), la guía (`G`) y las órdenes (`actua`). `espacio.actua('suceso:apophis-2029')` hace lo mismo que tocar ese botón, y `espacio.V.brinca(acto, fracción)` salta dentro de un suceso.
 
 ## Las pruebas
 
 - `pruebas/base.mjs` abre la sala sin entrada, sin sonido y con un reloj que se puede adelantar: `prisa: 8` da ocho pasos por cuadro y `reloj.da(pasos, ms)` avanza a mano.
 - Una sola: `npm test -- tamanos`. Un solo suceso: `node pruebas/sucesos.mjs apophis-2029`, con `VER=1` para leer los números y `FOTOS=carpeta` para guardar su mejor momento.
 - `pruebas/mapas.mjs` revisa que cada mapa diga su origen y que los lugares con nombre caigan en su sitio de la foto.
-- Las largas van en partes (`sucesos 0/4`, `tamanos 1/2`, `recorrido vuelos`) y ninguna pasa de 80 segundos. `npm test -- sucesos` corre todas las suyas.
+- Las largas van en partes (`sucesos 0/4`, `tamanos 1/2`, `recorrido vuelos`, `guia 390`) y ninguna pasa de 80 segundos. `npm test -- sucesos` corre todas las suyas.
+- `pruebas/guia.mjs` hace el recorrido completo con ratón y con dedo en cuatro pantallas (`guia 1366`, `guia 390`, `guia 320`, `guia 844`) y revisa que ningún paso se cumpla solo; `guia invita` ve la invitación, Escape y «atrás», `guia desorden` abre otras cosas a medio paso y revisa que el aro diga cómo regresar, y `guia teclado` hace pasos sin ratón. Si agregas un paso, agrega ahí cómo se hace.
 - `pruebas/detalles.mjs` cuida los errores que alguien encontró a ojo: agrega ahí el siguiente.
 - Que pasen no basta. Mira tú las capturas.

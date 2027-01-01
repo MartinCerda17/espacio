@@ -1,9 +1,10 @@
 // La sala se usa con teclado y con lector de pantalla, se lee con buen contraste, respeta a quien pidió menos movimiento, y sin 3D lo explica.
+//   node pruebas/accesible.mjs uso|contraste   una sola parte: juntas rozan el límite de tiempo cuando la computadora está ocupada
 import { abre, assert, dice, espera } from './base.mjs'
-const quejas = [], exige = (ok, que) => { if (!ok) quejas.push(que) }
+const parte = process.argv[2], uso = parte !== 'contraste', quejas = [], exige = (ok, que) => { if (!ok) quejas.push(que) }
 
 // ---------- teclado ----------
-{
+if (uso) {
   const s = await abre('', { w: 1366, h: 768, q: '?nivel=0', quieto: true }), { p, di, haz } = s, tecla = async (k, ms = 120) => { await p.keyboard.press(k); await espera(ms) }
   const foco = () => di(() => {
     const e = document.activeElement; if (!e || e === document.body) return null; const r = e.getBoundingClientRect(), g = getComputedStyle(e), en = (x, y) => { const z = document.elementFromPoint(Math.min(innerWidth - 2, Math.max(1, x)), Math.min(innerHeight - 2, Math.max(1, y))); return e.contains(z) || !!z?.closest('label,#regla')?.contains(e) }
@@ -38,7 +39,7 @@ const quejas = [], exige = (ok, que) => { if (!ok) quejas.push(que) }
 // ---------- contraste ----------
 // Se toma una foto sin las letras y se mide lo que de verdad hay detrás de cada una. AA: 4.5 en texto normal y 3 en el grande.
 let medidos = 0, peor = [99, '']
-for (const [w, h, movil] of [[1366, 768, false], [390, 844, true]]) {
+if (parte !== 'uso') for (const [w, h, movil] of [[1366, 768, false], [390, 844, true]]) {
   const s = await abre('', { w, h, movil, q: '?nivel=1', quieto: true }), { p, di, haz } = s
   try {
     for (const [n, orden] of [['inicio', ['tiempo:pausa']], ['Tierra', ['foco:tierra']], ['Saturno', ['foco:saturno']], ['Sol', ['foco:sol']], ['Venus', ['foco:venus']], ['Sucesos', ['cierra', 'abre:sucesos']], ['un suceso', ['suceso:tormenta-mayo-2024', 'pausa']], ['Cielo', ['cierra', 'abre:cielo']], ['la roca', ['cierra', 'abre:experimentos', 'exp:roca']], ['galaxia', ['cierra', 'escala:galaxia']], ['Qué se dibuja', ['pop:capas']]]) {
@@ -67,7 +68,7 @@ for (const [w, h, movil] of [[1366, 768, false], [390, 844, true]]) {
 }
 
 // ---------- menos movimiento ----------
-{
+if (uso) {
   const s = await abre('', { w: 1100, h: 700, q: '?nivel=0', quieto: true, primera: true }), { di, haz } = s
   try {
     exige(await di(() => !espacio.entrando && espacio.E.S.foco !== 'galaxia'), 'con movimiento reducido la entrada vuela desde la galaxia')
@@ -78,11 +79,13 @@ for (const [w, h, movil] of [[1366, 768, false], [390, 844, true]]) {
 }
 
 // ---------- sin 3D ----------
-for (const ruta of ['', 'saturno']) {
+if (uso) for (const ruta of ['', 'saturno']) {
   const s = await abre(ruta, { w: 390, h: 844, movil: true, sin3d: true, q: '?nivel=1' })
   try {
     await espera(2200); const r = await s.di(() => { const f = document.getElementById('falla'), z = f.getBoundingClientRect(), e = document.getElementById('entrada'), t = document.elementFromPoint(innerWidth / 2, z.top + z.height / 2); return { ve: !f.hidden && z.height > 60 && z.left >= 0 && z.right <= innerWidth && z.bottom <= innerHeight, t: f.innerText, liga: f.querySelector('a')?.href, tapa: !!e && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.1, encima: !!t && f.contains(t), hay: [...document.querySelectorAll('#nav button,#riel button,#mando button')].filter((x) => x.offsetWidth).length } })
     exige(r.ve && r.encima && /WebGL/.test(r.t) && r.liga?.startsWith('https:'), `sin 3D${ruta ? ' con enlace directo' : ''}: no se explica qué pasa`); exige(!r.tapa, `sin 3D${ruta ? ' con enlace directo' : ''}: la pantalla de carga se queda para siempre`); exige(!s.errores.some((e) => /is not|Cannot|undefined|null/.test(e)), `sin 3D: truena: ${s.errores[0]?.slice(0, 90)}`); if (process.env.FOTOS && !ruta) await s.p.screenshot({ path: process.env.FOTOS + '/sin3d-390x844.jpg', type: 'jpeg', quality: 80 })
+    // Lo que quedó detrás del aviso no se puede usar: tampoco se llega ahí con el teclado, ni truena.
+    const fuera = new Set(); for (let i = 0; i < 12; i++) { await s.p.keyboard.press('Tab'); const x = await s.di(() => { const e = document.activeElement; return e && e !== document.body && !e.closest('#falla') ? e.dataset.ir || e.id || e.tagName : '' }); if (x) { fuera.add(x); await s.p.keyboard.press('Enter') } } exige(!fuera.size, `sin 3D, con Tab se llega a lo que quedó detrás: ${[...fuera].slice(0, 4)}`); exige(!s.errores.some((e) => /is not|Cannot|undefined|null/.test(e)), `sin 3D, con teclado truena: ${s.errores[0]?.slice(0, 90)}`)
   } finally { await s.cierra() }
 }
-dice(quejas, `Teclado, nombres para el lector, ${medidos} textos con contraste AA (el más justo ${peor[0].toFixed(1)}: ${peor[1]}), menos movimiento y sin 3D`)
+dice(quejas, [uso && 'Teclado, nombres para el lector, menos movimiento y sin 3D', medidos && `${medidos} textos con contraste AA (el más justo ${peor[0].toFixed(1)}: ${peor[1]})`].filter(Boolean).join('; '))

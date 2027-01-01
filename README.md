@@ -15,9 +15,10 @@ El Sistema Solar como está en este momento. Cada planeta, luna, cometa, asteroi
 - **Mirar el cielo.** Desde Ciudad de México y otras ciudades, ahora o a las nueve de la noche, con sus constelaciones y los planetas que se alcanzan a ver.
 - **Alejarse.** Del cinturón de asteroides a la burbuja del Sol, las estrellas vecinas y la Vía Láctea.
 - **Experimentar.** Soltar un rayo de luz, lanzar una tormenta solar, ver los tamaños verdaderos o tirar una roca en la Tierra y en la Luna.
+- **Aprender a usarla.** El botón «Guía» enseña la sala en dos minutos: vuelas a Saturno, pruebas tu peso en la Luna, aceleras el tiempo, ves el eclipse de 1991 y sales de la galaxia. También dice cómo se maneja con ratón, dedo o teclado.
 - **Escuchar.** Música tranquila que empieza con el primer toque. El botón de la bocina la apaga y el navegador lo recuerda.
 
-Los enlaces se pueden compartir: `#titan`, `#voyager-1`, `#suceso/apophis-2029`, `#cielo/monterrey`, `#fecha/2027-08-02`, `#galaxia`.
+Los enlaces se pueden compartir: `#titan`, `#voyager-1`, `#suceso/apophis-2029`, `#cielo/monterrey`, `#fecha/2027-08-02`, `#galaxia`, `#guia`.
 
 ## Criterios y fuentes
 
@@ -34,13 +35,14 @@ Para proponer una corrección, lee [cómo contribuir](CONTRIBUTING.md).
 | Orden | Para qué |
 | --- | --- |
 | `npm run build` | Compila `src` en `docs/index.html` |
-| `npm test` | Datos, posiciones, peso, mapas, sonido, los 56 sucesos, tamaños de pantalla, recorrido, teclado y contraste, botón «atrás» y fluidez. Tarda alrededor de tres minutos |
+| `npm test` | Datos, posiciones, peso, mapas, sonido, los 56 sucesos, tamaños de pantalla, recorrido, la guía paso por paso, teclado y contraste, botón «atrás» y fluidez. Tarda alrededor de cinco minutos |
 | `npm test -- peso tamanos` | Solo las que nombres |
 | `npm run datos` | Vuelve a pedir las posiciones a JPL y las guarda en `datos`. Necesita internet |
 
 - `datos` son las fichas, los sucesos y las posiciones. `src/puestas.js` dice cómo se ve cada suceso.
 - `src/cuerpos.js` y `src/orbitas.js` calculan dónde está cada cosa en cada fecha.
 - `src/escena.js` y `src/pinceles.js` dibujan. `src/main.js` junta la escena con lo que se lee y se toca.
+- `src/guia.js` tiene los pasos del recorrido y `src/comun/guia.js` la tarjeta que los muestra.
 - `src/mapas.js` dice de dónde salió el mapa de cada mundo; las imágenes están en `fuentes/mapas`.
 - `taller` tiene los programas que preparan los datos y los mapas.
 
